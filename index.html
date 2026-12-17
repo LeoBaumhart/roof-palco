@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07070a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ROOF! Palco">
+<title>ROOF! · Gerenciamento de Palco</title>
+
+<script>
+/* =========================================================================
+   🔧 CONFIGURAÇÃO DO FIREBASE — COLE SUAS CHAVES AQUI
+   -------------------------------------------------------------------------
+   Firebase Console > ⚙️ Configurações do projeto > Seus apps > Web (</>)
+   Copie o objeto firebaseConfig e substitua o bloco abaixo.
+   IMPORTANTE: o campo databaseURL precisa estar preenchido
+   (ex.: "https://roof-palco-default-rtdb.firebaseio.com").
+
+   Se apiKey ou databaseURL ficarem vazios, o app roda em MODO LOCAL
+   (só neste aparelho, salvando no localStorage), com um aviso no topo.
+   ========================================================================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyBdPmeHsK0z14kYCM0swZ2llN71k07Xp5w",
+  authDomain: "mixtape-406b8.firebaseapp.com",
+  databaseURL: "https://mixtape-406b8-default-rtdb.firebaseio.com",
+  projectId: "mixtape-406b8",
+  storageBucket: "mixtape-406b8.firebasestorage.app",
+  messagingSenderId: "40539579153",
+  appId: "1:40539579153:web:1007d5661cbbcb873f62b0"
+};
+
+/* Dia em que a festa COMEÇA (AAAA-MM-DD). Horários antes de 12:00 caem no dia seguinte. */
+const PARTY_DATE = "2026-12-19";
+
+/* -------------------------------------------------------------------------
+   REGRAS DO REALTIME DATABASE (Realtime Database > Regras > colar e Publicar)
+   Leitura pública, escrita só para usuários autenticados:
+
+   {
+     "rules": {
+       "roof": {
+         ".read": true,
+         ".write": "auth != null"
+       }
+     }
+   }
+   ------------------------------------------------------------------------- */
+</script>
+
+<style>
+:root{
+  --bg:#07070a; --card:#121218; --card2:#1b1b24; --line:#2c2c38;
+  --tx:#ffffff; --mut:#a6a6b8; --yel:#ffd60a; --red:#ff3b30; --grn:#30d158;
+  --pur:#bf5af2; --c:#ff3fd2;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:17px;line-height:1.35}
+body{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer}
+[hidden]{display:none!important}
+
+/* ---------- Topo ---------- */
+header#top{position:sticky;top:0;z-index:20;background:rgba(7,7,10,.96);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+  padding:calc(10px + env(safe-area-inset-top)) 12px 8px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:1300px;margin:0 auto}
+.logo{font-weight:900;font-style:italic;font-size:30px;letter-spacing:-1.5px;line-height:1;
+  background:linear-gradient(90deg,#ff3fd2,#ffd60a 55%,#25e2ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo small{display:block;font-size:10px;letter-spacing:3px;font-style:normal;color:var(--mut);-webkit-text-fill-color:var(--mut)}
+.pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pill{font-size:13px;font-weight:800;padding:7px 11px;border-radius:999px;background:var(--card2);border:1px solid var(--line);white-space:nowrap}
+.clock{font-variant-numeric:tabular-nums;font-weight:900;font-size:clamp(46px,15vw,92px);text-align:center;line-height:1;letter-spacing:-2px;margin-top:4px}
+.date{text-align:center;color:var(--mut);font-weight:800;font-size:12px;letter-spacing:3px;text-transform:uppercase}
+body:not([data-view="live"]) .clock{font-size:34px;letter-spacing:-1px}
+body:not([data-view="live"]) .date{display:none}
+#banners{max-width:1300px;margin:0 auto}
+.banner{border-radius:12px;padding:7px 10px;margin-top:6px;font-weight:800;font-size:13px;
+  display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.banner.warn{background:#3a2c00;color:var(--yel)}
+.banner.err{background:#3a0a0a;color:#ffb3ad}
+.banner.sim{background:#2b1242;color:#e6bdff}
+.banner.ro{background:#14233a;color:#bcd6ff}
+.banner .btn.sm{min-height:34px;padding:4px 12px}
+
+/* ---------- Layout ---------- */
+main{padding:12px;max-width:1300px;margin:0 auto}
+.mut{color:var(--mut)}
+h2{margin:6px 0 10px}
+
+/* ---------- Botões ---------- */
+.btn{font-weight:800;font-size:17px;min-height:54px;padding:10px 14px;border-radius:14px;
+  border:1px solid var(--line);background:var(--card2);color:var(--tx);transition:transform .08s}
+.btn:active{transform:scale(.96)}
+.btn:disabled{opacity:.35}
+.btn.primary{background:#fff;color:#000;border-color:#fff}
+.btn.go{background:var(--grn);color:#000;border-color:var(--grn)}
+.btn.stop{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.ghost{background:transparent}
+.btn.sm{min-height:40px;font-size:14px;padding:6px 12px;border-radius:10px}
+.btn.wide{width:100%}
+.btn.big{font-size:20px;min-height:64px;padding:12px 22px}
+
+/* ---------- Cards ao vivo ---------- */
+.cards{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:860px){.cards{grid-template-columns:repeat(2,1fr)}}
+.card{background:var(--card);border-radius:20px;border:3px solid var(--line);border-top:10px solid var(--c);padding:14px 16px 16px}
+.ch{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;cursor:pointer}
+.ch h2{margin:0;color:var(--c);font-size:26px;font-weight:900;letter-spacing:-.5px}
+.ch small{color:var(--mut);font-weight:700;font-size:13px}
+.delay{font-weight:900;font-size:17px;padding:7px 11px;border-radius:12px;background:var(--card2);white-space:nowrap}
+.delay.late{background:var(--red);color:#fff}
+.delay.early{background:#0b3a66;color:#cfe6ff}
+.delay.ok{color:var(--grn)}
+.lbl{font-size:13px;letter-spacing:2.5px;color:var(--mut);font-weight:900;margin-top:12px}
+.artist{font-size:clamp(25px,7.2vw,36px);font-weight:900;line-height:1.1;margin-top:4px;word-break:break-word}
+.artist.sm{font-size:clamp(20px,5.6vw,26px)}
+.tt{color:var(--mut);font-weight:700;margin-top:6px;font-size:17px}
+.tt b{color:#fff;font-variant-numeric:tabular-nums}
+.cd{font-variant-numeric:tabular-nums;font-weight:900;font-size:clamp(70px,24vw,132px);line-height:1;letter-spacing:-3px;margin-top:6px}
+.cdl{color:var(--mut);font-weight:800;font-size:14px;letter-spacing:1px;text-transform:uppercase}
+.bar{height:16px;background:#262631;border-radius:99px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;width:0;background:var(--c);border-radius:99px;transition:width .3s linear}
+.next{border-top:2px dashed var(--line);margin-top:16px;padding-top:4px}
+.nx{font-size:18px;font-weight:700;margin-top:4px;color:var(--mut)}
+.nx b{color:#fff;font-variant-numeric:tabular-nums}
+.nx .late,.late{color:#ff8a80!important}
+.overtxt{background:var(--red);color:#fff;font-weight:900;font-size:26px;padding:6px 14px;border-radius:12px;display:inline-block;margin-top:10px;letter-spacing:.5px}
+.alertlbl{display:inline-block;margin-top:10px;font-weight:900;font-size:16px;padding:5px 12px;border-radius:10px}
+.alertlbl.yellow{background:var(--yel);color:#000}
+.alertlbl.red{background:var(--red);color:#fff}
+@keyframes fy{0%,100%{border-color:var(--yel);background:#2e2604}50%{border-color:var(--line);background:var(--card)}}
+@keyframes fr{0%,100%{border-color:var(--red);background:#420b0b}50%{border-color:var(--line);background:var(--card)}}
+.card.alert-yellow{animation:fy 1.2s ease-in-out infinite}
+.card.alert-red{animation:fr .6s ease-in-out infinite}
+.card.over{background:#4a0009;border-color:var(--red)}
+.card.over .cd{color:#ff9d94}
+.livefoot{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.lastupd{color:var(--mut);font-size:13px;margin-top:8px;text-align:center}
+
+/* ---------- Nome / tags / efeitos ---------- */
+.tag{display:inline-block;font-size:.58em;font-weight:900;padding:.12em .4em;border-radius:6px;margin:0 .12em;vertical-align:.18em;line-height:1.2}
+.tag-I{background:#3b42b8;color:#e3e5ff}
+.tag-G{background:#9a5200;color:#ffe2bd}
+.vs{color:var(--mut);font-size:.68em;margin:0 .12em;font-weight:900}
+.subname{display:block;font-size:.55em;color:var(--mut);font-weight:700;margin-top:2px}
+.fx{display:inline-block;font-size:.55em;background:#0f2e3a;border:1px solid #2f6b80;color:#bff0ff;padding:.15em .45em;border-radius:8px;vertical-align:.2em;white-space:nowrap;font-weight:900}
+
+/* ---------- Controle ---------- */
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.chip{flex:1;min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-weight:900;font-size:17px;padding:0 14px;white-space:nowrap}
+.chip.on{background:var(--c);border-color:var(--c);color:#000}
+.sh{background:var(--card);border-radius:16px;border-left:8px solid var(--c);padding:12px 14px;margin:10px 0}
+.sh h2{margin:0;color:var(--c);font-size:24px}
+.sh .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px;font-size:14px}
+.toolbar{margin:10px 0}
+.row{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden}
+.row.live{border-left-color:var(--c);background:#17171f;box-shadow:0 0 0 2px var(--c) inset}
+.row.done .rh{opacity:.5}
+.rh{display:grid;grid-template-columns:64px 64px 1fr;gap:8px;align-items:center;padding:10px 12px;cursor:pointer}
+.tcol{text-align:center;font-variant-numeric:tabular-nums;background:#0c0c11;border-radius:10px;padding:5px 0}
+.tcol small{display:block;font-size:9.5px;color:var(--mut);font-weight:900;letter-spacing:1px}
+.tcol b{font-size:19px}
+.tcol.changed{background:#2e2604}
+.tcol.changed b{color:var(--yel)}
+.rn{font-weight:900;font-size:18px;line-height:1.2;word-break:break-word}
+.st{display:inline-block;font-size:11px;font-weight:900;letter-spacing:1px;padding:3px 8px;border-radius:6px;margin-top:5px;text-transform:uppercase}
+.st.wait{background:#2c2c38;color:#ddd}
+.st.live{background:var(--grn);color:#000}
+.st.done{background:#222;color:#999}
+.rb{padding:2px 12px 12px;display:grid;gap:8px}
+.cmp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cmp div{background:#0c0c11;border-radius:10px;padding:6px 8px;text-align:center}
+.cmp small{display:block;font-size:10px;color:var(--mut);font-weight:900;letter-spacing:1px}
+.cmp b{font-variant-numeric:tabular-nums;font-size:16px}
+.cmp .chg{background:#2e2604}.cmp .chg b{color:var(--yel)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.custom{display:grid;grid-template-columns:1fr auto;gap:6px}
+.row.fin{border-style:dashed}
+.sub3{font-size:12px;color:var(--mut);font-weight:700;margin-top:2px}
+
+/* ---------- Formulários / modal ---------- */
+label{display:block;font-weight:800;font-size:14px;color:var(--mut);margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:12px;border:1px solid var(--line);background:#0b0b10;color:#fff;min-height:52px}
+textarea{min-height:140px;font-size:14px;font-family:ui-monospace,monospace}
+label.chk{display:flex;gap:10px;align-items:center;color:#fff}
+label.chk input{width:24px;min-height:24px;height:24px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#15151d;width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;border:1px solid var(--line)}
+.sheet h3{margin:0 0 6px;font-size:22px}
+.sheet p{color:var(--mut);margin:6px 0}
+@media(min-width:600px){.modal{align-items:center}.sheet{border-radius:22px}}
+.mbtns{display:grid;gap:8px;margin-top:16px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.err{color:#ff8a80;font-weight:800;margin-top:8px;min-height:1em}
+.hint{font-size:13px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));background:#fff;color:#000;font-weight:800;padding:12px 18px;border-radius:14px;z-index:60;max-width:92vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+
+/* ---------- Log / ajustes ---------- */
+.log{list-style:none;padding:0;margin:0}
+.log li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px;font-size:16px}
+.log b{font-variant-numeric:tabular-nums}
+.log .who{color:#ffd60a;font-weight:800}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.box h3{margin:0 0 8px;font-size:19px}
+.box .btns{display:grid;gap:8px;margin-top:10px}
+.simnow{font-size:44px;font-weight:900;font-variant-numeric:tabular-nums;text-align:center;color:#e6bdff}
+.empty{text-align:center;padding:40px 16px}
+.empty .big{font-size:64px}
+
+/* ---------- Navegação inferior ---------- */
+nav#tabs{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);
+  background:#0d0d13;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:30}
+nav#tabs button{background:none;border:0;color:var(--mut);font-size:23px;padding:8px 0 10px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:66px}
+nav#tabs button span{font-size:12px;font-weight:800}
+nav#tabs button.on{color:#fff;box-shadow:inset 0 4px 0 #ff3fd2;background:#15151d}
+</style>
+</head>
+<body data-view="live">
+
+<header id="top">
+  <div class="bar">
+    <div class="logo">ROOF!<small>GESTÃO DE PALCO</small></div>
+    <div class="pills">
+      <span id="syncPill" class="pill">…</span>
+      <button id="modePill" class="pill" data-act="mode">…</button>
+    </div>
+  </div>
+  <div id="clock" class="clock">--:--:--</div>
+  <div id="date" class="date"></div>
+  <div id="banners"></div>
+</header>
+
+<main>
+  <section id="view-live" class="view"></section>
+  <section id="view-ctrl" class="view" hidden></section>
+  <section id="view-log" class="view" hidden></section>
+  <section id="view-cfg" class="view" hidden></section>
+</main>
+
+<nav id="tabs">
+  <button data-view="live" class="on">⏱<span>Ao vivo</span></button>
+  <button data-view="ctrl">🎛<span>Controle</span></button>
+  <button data-view="log">📜<span>Log</span></button>
+  <button data-view="cfg">⚙️<span>Ajustes</span></button>
+</nav>
+
+<div id="modal" class="modal" hidden><div class="sheet" id="sheet"></div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script type="module">
+/* =====================================================================
+   ROOF! — Gerenciamento de Palco
+   ===================================================================== */
+const VERSION = '1.0';
+const FB_SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const TZ = 'America/Sao_Paulo';
+const MIN = 60000;
+const LS = {state:'roof_state_v1', log:'roof_log_v1', pending:'roof_pending_v1', name:'roof_name',
+            sim:'roof_sim_v1', sandbox:'roof_sandbox_v1', sandboxLog:'roof_sandboxlog_v1', wake:'roof_wake'};
+const FB_ON = !!(typeof firebaseConfig === 'object' && firebaseConfig.apiKey && firebaseConfig.databaseURL);
+const [PY, PM, PD] = PARTY_DATE.split('-').map(Number);
+
+/* ---------- LINE-UP ORIGINAL ---------- */
+const LINEUP = [
+  { id:'ring', name:'RING ROOF!', sub:'', short:'RING', color:'#ff3fd2',
+    equipment:'🌪️ 2 bicos + 🫧 2 máquinas de bolhas', end:'07:30', sets:[
+    ['21:00','RUDI VS CEZARANI (ROOF! Oldschool)',''],
+    ['23:00','FIFONHA (I) VS APOSAN (I)',''],
+    ['00:00','NALU (I) VS PAULA FAYA (I)',''],
+    ['01:00','DIGDIN (G) VS JOÃO MARCONEX (G)','🌪️ 25KG'],
+    ['02:00','SHANAYA (I) VS MAVI (I)','🌪️ 25KG'],
+    ['03:00','HALC (G) VS KEEVIN (G)','🌪️ 25KG'],
+    ['04:00','GP DA ZL VS CONCURSO DO GP','🌪️ 45KG'],
+    ['05:00','NINO MDK (G) VS RAFINHA DA DZ7 (G)','🌪️ 25KG'],
+    ['05:50','C15 DA ZO (G) VS FANQUI (G)',''],
+    ['06:40','MUTTLEY (G) VS LK DA VB (G)',''],
+  ]},
+  { id:'mixtape', name:'MIXTAPE!', sub:'POR GP DA ZL', short:'MIXTAPE', color:'#25e2ff',
+    equipment:'🌪️ 2 bicos', end:'06:30', sets:[
+    ['21:30','CONCURSO DO GP',''],
+    ['23:30','THIBARÃO',''],
+    ['00:30','MAGIACDJ',''],
+    ['01:30','DAY DO CARMO',''],
+    ['02:30','GP DA ZL','🌪️ 45KG'],
+    ['03:30','SAMON PESSOA VS CAIO HOT',''],
+    ['04:30','CAIO PRINCE','🌪️ 33KG'],
+    ['05:30','BRUNO PRADO',''],
+  ]},
+];
+
+/* ---------- Utilidades ---------- */
+const $ = (s, el=document) => el.querySelector(s);
+const rid = () => Math.random().toString(36).slice(2, 9);
+const clone = o => o == null ? o : JSON.parse(JSON.stringify(o));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (x, a=0, b=1) => Math.max(a, Math.min(b, x));
+const sign = m => (m > 0 ? '+' : m < 0 ? '−' : '') + Math.abs(m);
+function load(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } }
+function save(k, v){ try{ if(v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+
+/* ---------- Tempo (fuso de São Paulo, UTC−3 fixo) ---------- */
+const fHM  = new Intl.DateTimeFormat('pt-BR', {timeZone:TZ, hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
+const fHMS = new Intl.DateTimeFormat('pt-BR', {timeZone:TZ, hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'});
+const fDay = new Intl.DateTimeFormat('pt-BR', {timeZone:TZ, weekday:'short', day:'2-digit', month:'2-digit'});
+const hm = t => t == null ? '—' : fHM.format(t);
+/* "HH:MM" → timestamp. Antes de 12:00 = dia seguinte (madrugada do dia 20). */
+function partyTs(hhmm){
+  const [h, m] = String(hhmm).split(':').map(Number);
+  const day = h < 12 ? PD + 1 : PD;
+  return Date.UTC(PY, PM - 1, day, h + 3, m); // São Paulo = UTC−3
+}
+function fmtDur(ms, up){
+  let s = up ? Math.floor(ms / 1000) : Math.ceil(ms / 1000); if(s < 0) s = 0;
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, p = n => String(n).padStart(2, '0');
+  return h ? `${h}:${p(m)}:${p(x)}` : `${p(m)}:${p(x)}`;
+}
+function fmtMin(ms){ const m = Math.round(ms / MIN); return m < 60 ? `${m} min` : `${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}`; }
+
+let serverOffset = 0;                 // diferença relógio do aparelho x servidor Firebase
+let sim = load(LS.sim, null);         // {base, realBase, speed}
+const realNow = () => Date.now() + serverOffset;
+function now(){ return sim ? sim.base + (Date.now() - sim.realBase) * sim.speed : realNow(); }
+
+/* ---------- Estado ---------- */
+const live = { stages: load(LS.state, null), loaded: !FB_ON, empty: false };
+let sandbox = sim ? load(LS.sandbox, null) : null;
+let liveLog = load(LS.log, []);
+let sandboxLog = sim ? load(LS.sandboxLog, []) : [];
+let pending = load(LS.pending, {});
+let undoStack = [];
+let user = null, fb = null, connected = false, fbLoadFailed = false;
+let view = 'live', ctrlStage = null, expanded = {};
+let renderVer = 0, liveBuilt = false, cardEls = {}, ctrlDirty = false, lastCtrl = 0;
+let wakeWanted = load(LS.wake, false), wakeLock = null;
+
+const S = () => sim ? sandbox : live.stages;
+const sortedStages = () => Object.values(S() || {}).filter(Boolean).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+const canEdit = () => !!sim || !FB_ON || !!user;
+const defaultName = () => user ? (user.email.split('@')[0].replace(/^./, c => c.toUpperCase())) : 'Local';
+const who = () => (load(LS.name, '') || '').trim() || defaultName();
+
+function buildLineup(){
+  const out = {};
+  LINEUP.forEach((st, si) => {
+    const sets = st.sets.map(([t, name, fx]) => ({ id: st.id + '-' + rid(), name, fx,
+      plannedStart: partyTs(t), start: partyTs(t), actualStart: null, actualEnd: null }));
+    const end = partyTs(st.end);
+    out[st.id] = { id: st.id, name: st.name, sub: st.sub, short: st.short, color: st.color, equipment: st.equipment,
+      order: si, plannedEnd: end, end, sets, updatedAt: 0, updatedBy: '' };
+  });
+  return out;
+}
+function normStage(s){
+  if(!s) return null;
+  let sets = s.sets || [];
+  if(!Array.isArray(sets)) sets = Object.keys(sets).sort((a, b) => a - b).map(k => sets[k]);
+  sets = sets.filter(Boolean).map(x => ({ id: x.id || rid(), name: x.name || '', fx: x.fx || '',
+    plannedStart: x.plannedStart ?? x.start, start: x.start, actualStart: x.actualStart ?? null, actualEnd: x.actualEnd ?? null }));
+  return { id: s.id, name: s.name || s.id, sub: s.sub || '', short: s.short || s.name || s.id, color: s.color || '#ff3fd2',
+    equipment: s.equipment || '', order: s.order ?? 0, plannedEnd: s.plannedEnd ?? s.end, end: s.end, sets,
+    updatedAt: s.updatedAt || 0, updatedBy: s.updatedBy || '' };
+}
+
+/* ---------- Cálculos de palco ---------- */
+const setEnd = (st, i) => i + 1 < st.sets.length ? st.sets[i + 1].start : st.end;
+const plannedEnd = (st, i) => i + 1 < st.sets.length ? st.sets[i + 1].plannedStart : st.plannedEnd;
+
+/* status: 'wait' | 'live' | 'done'. Marcações reais (Entrou/Saiu) mandam; sem elas, vale o horário. */
+function computeStatus(st, t){
+  const n = st.sets.length, out = new Array(n);
+  let manualLive = -1, lastMarked = -1;
+  st.sets.forEach((s, i) => { if(s.actualStart && !s.actualEnd) manualLive = i; if(s.actualStart || s.actualEnd) lastMarked = i; });
+  for(let i = 0; i < n; i++){
+    const s = st.sets[i];
+    if(s.actualEnd) out[i] = 'done';
+    else if(i === manualLive) out[i] = 'live';
+    else if(i < lastMarked) out[i] = 'done';
+    else if(manualLive >= 0 && i > manualLive) out[i] = 'wait';
+    else out[i] = t < s.start ? 'wait' : t < setEnd(st, i) ? 'live' : 'done';
+  }
+  return out;
+}
+function stageDelayMin(st, stat){
+  const n = st.sets.length, cur = stat.indexOf('live');
+  let k = cur >= 0 ? cur + 1 : stat.indexOf('wait'); if(k < 0) k = n;
+  return Math.round((k < n ? st.sets[k].start - st.sets[k].plannedStart : st.end - st.plannedEnd) / MIN);
+}
+function validate(st){
+  for(let i = 1; i < st.sets.length; i++)
+    if(!(st.sets[i].start > st.sets[i-1].start))
+      return `Horário inválido: "${st.sets[i].name}" ficaria começando antes (ou junto) de "${st.sets[i-1].name}".`;
+  const n = st.sets.length;
+  if(n && !(st.end > st.sets[n-1].start)) return 'O FIM do palco ficaria antes do início do último set.';
+  return null;
+}
+
+/* ---------- Render de nomes ---------- */
+function nameHTML(name){
+  let h = esc(name);
+  h = h.replace(/\((I|G)\)/g, (m, g) => `<span class="tag tag-${g}">${g}</span>`);
+  h = h.replace(/\(([^)]+)\)/g, '<span class="subname">$1</span>');
+  h = h.replace(/\bVS\b/g, '<span class="vs">VS</span>');
+  return h;
+}
+const fxHTML = fx => fx ? `<span class="fx">${esc(fx)}</span>` : '';
+
+/* =====================================================================
+   FIREBASE
+   ===================================================================== */
+async function initFirebase(){
+  const [appM, dbM, authM] = await Promise.all([
+    import(FB_SDK + 'firebase-app.js'), import(FB_SDK + 'firebase-database.js'), import(FB_SDK + 'firebase-auth.js')]);
+  const app = appM.initializeApp(firebaseConfig);
+  const db = dbM.getDatabase(app), auth = authM.getAuth(app);
+  fb = { db, auth, dbM, authM };
+  const R = p => dbM.ref(db, p);
+
+  dbM.onValue(R('.info/serverTimeOffset'), s => { serverOffset = s.val() || 0; });
+  dbM.onValue(R('.info/connected'), s => { connected = !!s.val(); updateSync(); });
+
+  dbM.onValue(R('roof/stages'), snap => {
+    const v = snap.val();
+    live.loaded = true;
+    if(!v){
+      if(Object.keys(pending).length && live.stages){ /* alterações locais pendentes: mantém */ }
+      else { live.stages = null; live.empty = true; }
+    } else {
+      live.empty = false;
+      const next = {};
+      Object.keys(v).forEach(id => {
+        next[id] = (pending[id] && live.stages && live.stages[id]) ? live.stages[id] : normStage(v[id]);
+      });
+      Object.keys(pending).forEach(id => { if(!next[id] && live.stages && live.stages[id]) next[id] = live.stages[id]; });
+      live.stages = next;
+    }
+    save(LS.state, live.stages);
+    renderAll();
+  }, err => toast('Erro ao ler o Firebase: ' + err.message));
+
+  dbM.onValue(dbM.query(R('roof/log'), dbM.limitToLast(300)), snap => {
+    const arr = []; snap.forEach(c => { arr.push(c.val()); });
+    liveLog = arr.reverse(); save(LS.log, liveLog);
+    if(view === 'log') renderLog();
+  });
+
+  authM.onAuthStateChanged(auth, u => { user = u; renderAll(); });
+
+  // reenviar o que ficou pendente de uma sessão anterior (ex.: recarregou sem internet)
+  Object.keys(pending).forEach(id => { if(live.stages && live.stages[id]) writeStage(live.stages[id]); });
+}
+
+const writeSeq = {};
+function writeStage(st){
+  if(!fb) { pending[st.id] = true; save(LS.pending, pending); updateSync(); return; }
+  const id = st.id, seq = (writeSeq[id] || 0) + 1; writeSeq[id] = seq;
+  pending[id] = true; save(LS.pending, pending); updateSync();
+  const r = fb.dbM.ref(fb.db, 'roof/stages/' + id);
+  fb.dbM.set(r, clone(st)).then(() => {
+    if(writeSeq[id] === seq){ delete pending[id]; save(LS.pending, pending); }
+    updateSync();
+  }).catch(e => {
+    delete pending[id]; save(LS.pending, pending); updateSync();
+    toast('❌ Não salvou (' + (e.code || e.message) + '). Você está logado?');
+    fb.dbM.get(r).then(s => { if(!live.stages) live.stages = {}; if(s.exists()) live.stages[id] = normStage(s.val()); else delete live.stages[id]; save(LS.state, live.stages); renderAll(); }).catch(() => {});
+  });
+}
+
+function addLog(msg){
+  const e = { t: now(), who: who(), msg };
+  if(sim){ sandboxLog.unshift({ ...e, msg: '🧪 ' + msg }); sandboxLog = sandboxLog.slice(0, 300); save(LS.sandboxLog, sandboxLog); }
+  else if(fb){ fb.dbM.push(fb.dbM.ref(fb.db, 'roof/log'), e).catch(() => {}); }
+  else { liveLog.unshift(e); liveLog = liveLog.slice(0, 500); save(LS.log, liveLog); }
+  if(view === 'log') renderLog();
+}
+
+/* =====================================================================
+   ALTERAÇÕES (com desfazer e log)
+   ===================================================================== */
+function commitStages(list){
+  if(!sim && !live.stages) live.stages = {};
+  const target = S();
+  list.forEach(st => { st.updatedAt = now(); st.updatedBy = who(); target[st.id] = st; });
+  if(sim) save(LS.sandbox, sandbox);
+  else { live.empty = false; save(LS.state, live.stages); if(FB_ON) list.forEach(writeStage); }
+  renderAll();
+}
+/* fn(clones) altera o palco clonado e retorna a descrição para o log (ou false para cancelar) */
+function mutate(id, fn){
+  if(!canEdit()){ openLogin(); return false; }
+  const cur = S(); if(!cur || !cur[id]) return false;
+  const before = clone(cur[id]), c = { [id]: clone(cur[id]) };
+  const desc = fn(c);
+  if(desc === false) return false;
+  const err = validate(c[id]);
+  if(err){ alertMsg('Não aplicado', err); return false; }
+  undoStack.push({ before: { [id]: before }, desc }); if(undoStack.length > 50) undoStack.shift();
+  commitStages([c[id]]);
+  addLog(desc);
+  return true;
+}
+function applyAll(map){
+  if(sim){ sandbox = clone(map); save(LS.sandbox, sandbox); }
+  else {
+    const old = live.stages || {};
+    live.stages = clone(map); live.empty = false;
+    Object.values(live.stages).forEach(s => { s.updatedAt = now(); s.updatedBy = who(); });
+    save(LS.state, live.stages);
+    if(FB_ON){
+      Object.values(live.stages).forEach(writeStage);
+      if(fb) Object.keys(old).filter(id => !map[id]).forEach(id => fb.dbM.set(fb.dbM.ref(fb.db, 'roof/stages/' + id), null).catch(() => {}));
+    }
+  }
+  renderAll();
+}
+function replaceAll(map, desc){
+  if(!canEdit()){ openLogin(); return; }
+  undoStack.push({ before: clone(S() || {}), desc, all: true });
+  applyAll(map); addLog(desc);
+}
+async function undo(){
+  if(!canEdit()){ openLogin(); return; }
+  const u = undoStack[undoStack.length - 1];
+  if(!u){ toast('Nada para desfazer'); return; }
+  const ok = await ask('Desfazer última alteração?', u.desc, [{v:1, label:'↶ Desfazer', cls:'primary'}, {v:0, label:'Cancelar', cls:'ghost'}]);
+  if(!ok) return;
+  undoStack.pop();
+  if(u.all){
+    if(!Object.keys(u.before).length){ toast('Não dá para desfazer: antes estava vazio.'); return; }
+    applyAll(u.before);
+  } else commitStages(Object.values(u.before).map(clone));
+  addLog('Desfez: ' + u.desc);
+}
+
+/* ---------- Ações de set ---------- */
+async function applyDelay(i, mins){
+  mins = Math.round(Number(mins));
+  if(!mins){ toast('Digite os minutos (use − para adiantar)'); return; }
+  if(!canEdit()){ openLogin(); return; }
+  const id = ctrlStage;
+  const choice = await ask(`Atraso de ${sign(mins)} min`, 'Empurrar só este set ou todos os seguintes do palco?',
+    [{v:'all', label:'Todos os seguintes', cls:'primary'}, {v:'one', label:'Só este set'}, {v:null, label:'Cancelar', cls:'ghost'}]);
+  if(!choice) return;
+  mutate(id, c => {
+    const st = c[id], n = st.sets.length, d = mins * MIN;
+    const stat = computeStatus(st, now());
+    const isLive = stat[i] === 'live';
+    const k = isLive ? i + 1 : i;   // set no palco: mexe na SAÍDA; senão: mexe na ENTRADA
+    if(choice === 'all'){ for(let j = k; j < n; j++) st.sets[j].start += d; st.end += d; }
+    else { if(k < n) st.sets[k].start += d; else st.end += d; }
+    const nm = st.sets[i].name;
+    return choice === 'all'
+      ? `${st.short}: ${sign(mins)} min a partir ${isLive ? 'da saída de ' : 'de '}${nm}`
+      : `${st.short}: ${sign(mins)} min só ${isLive ? 'na saída de ' : 'em '}${nm}`;
+  });
+}
+async function markIn(i){
+  const id = ctrlStage, t = now(); let late = 0, nm = '';
+  const ok = mutate(id, c => {
+    const st = c[id], s = st.sets[i];
+    st.sets.forEach((x, j) => { if(j < i && x.actualStart && !x.actualEnd) x.actualEnd = t; });
+    late = Math.round((t - s.start) / MIN); nm = s.name;
+    s.actualStart = t; s.actualEnd = null;
+    return `${st.short}: ${nm} entrou às ${hm(t)}${late ? ` (${sign(late)} min do horário)` : ''}`;
+  });
+  if(!ok || !late) return;
+  const ch = await ask(late > 0 ? `Entrou ${late} min atrasado` : `Entrou ${-late} min adiantado`,
+    `Ajustar a entrada de ${nm} para ${hm(t)}?`,
+    [{v:'all', label:`Sim, e empurrar os seguintes (${sign(late)} min)`, cls:'primary'}, {v:'one', label:'Sim, só este set'}, {v:null, label:'Não mexer nos horários', cls:'ghost'}]);
+  if(!ch) return;
+  mutate(id, c => {
+    const st = c[id], d = late * MIN, n = st.sets.length;
+    if(ch === 'all'){ for(let j = i; j < n; j++) st.sets[j].start += d; st.end += d; }
+    else st.sets[i].start += d;
+    return `${st.short}: ${sign(late)} min ${ch === 'all' ? 'a partir de' : 'só em'} ${st.sets[i].name} (entrada real)`;
+  });
+}
+function markOut(i){
+  const id = ctrlStage, t = now();
+  mutate(id, c => {
+    const st = c[id], s = st.sets[i];
+    if(!s.actualStart) s.actualStart = Math.min(s.start, t);
+    s.actualEnd = t;
+    const over = Math.round((t - setEnd(st, i)) / MIN);
+    return `${st.short}: ${s.name} saiu às ${hm(t)}${over > 0 ? ` (estourou +${over} min)` : ''}`;
+  });
+}
+function moveSet(i, j){
+  const id = ctrlStage;
+  mutate(id, c => {
+    const st = c[id]; if(j < 0 || j >= st.sets.length) return false;
+    const A = st.sets[i], B = st.sets[j];
+    for(const k of ['id', 'name', 'fx', 'actualStart', 'actualEnd']) [A[k], B[k]] = [B[k], A[k]];
+    return `${st.short}: trocou a ordem — ${B.name} ↔ ${A.name} (horários mantidos)`;
+  });
+}
+async function removeSet(i){
+  const st = S()[ctrlStage]; const s = st.sets[i];
+  const ok = await ask('Remover set?', `${s.name} (${hm(s.start)}). O set anterior passa a ir até o próximo.`,
+    [{v:1, label:'🗑 Remover', cls:'stop'}, {v:0, label:'Cancelar', cls:'ghost'}]);
+  if(!ok) return;
+  mutate(ctrlStage, c => { const st = c[ctrlStage]; const [r] = st.sets.splice(i, 1); return `${st.short}: removeu ${r.name}`; });
+}
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+function renderAll(){
+  renderVer++; liveBuilt = false;
+  renderBanners(); updateSync(); renderModePill();
+  if(view === 'live') tickLive(now());
+  if(view === 'ctrl'){ if(editingIn('#view-ctrl')) ctrlDirty = true; else renderCtrl(); }
+  if(view === 'log') renderLog();
+  if(view === 'cfg' && !editingIn('#view-cfg')) renderCfg();
+}
+function editingIn(sel){ const a = document.activeElement; return a && $(sel).contains(a) && /INPUT|SELECT|TEXTAREA/.test(a.tagName); }
+
+function updateSync(){
+  const p = $('#syncPill'), np = Object.keys(pending).length;
+  let t;
+  if(!FB_ON) t = '💾 Local';
+  else if(fbLoadFailed) t = '🔴 Offline';
+  else if(connected) t = np ? '🟡 Enviando…' : '🟢 Sincronizado';
+  else if(!navigator.onLine) t = '🔴 Offline' + (np ? ` · ${np} pendente${np > 1 ? 's' : ''}` : '');
+  else t = '🟡 Reconectando' + (np ? ` · ${np}` : '');
+  p.textContent = t;
+}
+function renderModePill(){
+  $('#modePill').textContent = !FB_ON ? '🔓 Edição local' : user ? '🔑 Produção' : '👁 Visualização';
+}
+function renderBanners(){
+  let h = '';
+  if(!FB_ON) h += `<div class="banner warn">⚠️ Sem Firebase: funcionando só neste aparelho. Cole o firebaseConfig no index.html para sincronizar.</div>`;
+  if(fbLoadFailed) h += `<div class="banner err"><span>⚠️ Firebase não carregou (sem internet?). Usando o último estado salvo.</span><button class="btn sm" data-act="reload">Tentar de novo</button></div>`;
+  if(sim) h += `<div class="banner sim"><span>🧪 SIMULAÇÃO ×${sim.speed} — alterações só neste aparelho</span><button class="btn sm" data-act="simstop">Parar</button></div>`;
+  $('#banners').innerHTML = h;
+}
+
+function emptyHTML(){
+  if(FB_ON && !live.loaded && !sim)
+    return `<div class="empty"><div class="big">⏳</div><h2>Conectando…</h2><p class="mut">Buscando a programação no Firebase.</p></div>`;
+  return `<div class="empty"><div class="big">📭</div><h2>Banco vazio</h2><p class="mut">Ainda não há programação salva.</p>
+    <button class="btn primary big" data-act="loadLineup">📥 Carregar line-up de 19/12</button>
+    ${FB_ON && !user && !sim ? '<p class="mut">É preciso entrar como produção.</p>' : ''}</div>`;
+}
+
+/* ---------- Painel ao vivo ---------- */
+function liveVM(st, t){
+  const n = st.sets.length, stat = computeStatus(st, t), cur = stat.indexOf('live');
+  let nxt = -1; for(let i = cur < 0 ? 0 : cur + 1; i < n; i++) if(stat[i] === 'wait'){ nxt = i; break; }
+  const vm = { cur, nxt, dl: stageDelayMin(st, stat), mode: '', alert: '', cd: '', cdl: '', pg: 0, nx: '', ov: '' };
+  if(cur >= 0){
+    const s = st.sets[cur], a = s.actualStart || s.start, e = setEnd(st, cur), rem = e - t;
+    vm.pg = clamp((t - a) / Math.max(1, e - a));
+    if(rem < 0){ vm.mode = 'over'; vm.alert = 'over'; vm.cd = '+' + fmtDur(-rem, true);
+      vm.ov = `ESTOURADO +${Math.ceil(-rem / MIN)} min`; vm.cdl = `passou da saída (${hm(e)})`; }
+    else { vm.mode = 'live'; vm.cd = fmtDur(rem); vm.cdl = 'até a saída';
+      vm.alert = rem <= 5 * MIN ? 'red' : rem <= 10 * MIN ? 'yellow' : ''; }
+  } else if(nxt >= 0){
+    vm.mode = stat.some(x => x === 'done') ? 'gap' : 'pre';
+    const d = st.sets[nxt].start - t;
+    vm.cd = d > 0 ? fmtDur(d) : '+' + fmtDur(-d, true);
+    vm.cdl = d > 0 ? 'até a entrada do próximo' : 'próximo atrasado';
+  } else vm.mode = 'end';
+  if(nxt >= 0){
+    const d = st.sets[nxt].start - t;
+    vm.nx = d > 0 ? `entra em <b>${fmtDur(d)}</b> · às ${hm(st.sets[nxt].start)}`
+                  : `<b class="late">deveria ter entrado há ${fmtMin(-d)}</b> · ${hm(st.sets[nxt].start)}`;
+  } else if(cur >= 0) vm.nx = `🏁 FIM do palco às <b>${hm(st.end)}</b>`;
+  return vm;
+}
+function cardHTML(st, vm){
+  const s = vm.cur >= 0 ? st.sets[vm.cur] : null, nx = vm.nxt >= 0 ? st.sets[vm.nxt] : null;
+  const dl = vm.mode === 'end' ? '' :
+    `<div class="delay ${vm.dl > 0 ? 'late' : vm.dl < 0 ? 'early' : 'ok'}">${vm.dl > 0 ? `+${vm.dl} min` : vm.dl < 0 ? `−${-vm.dl} min` : 'No horário'}</div>`;
+  let body;
+  if(vm.mode === 'live' || vm.mode === 'over'){
+    body = `<div class="lbl">AGORA NO PALCO</div>
+      <div class="artist">${nameHTML(s.name)} ${fxHTML(s.fx)}</div>
+      <div class="tt">Entrada <b>${hm(s.actualStart || s.start)}</b> · Saída <b>${hm(setEnd(st, vm.cur))}</b></div>
+      ${vm.mode === 'over' ? '<div class="overtxt" data-ov></div>' : ''}
+      ${vm.alert === 'yellow' || vm.alert === 'red' ? `<div class="alertlbl ${vm.alert}">⚠️ TROCA EM MENOS DE ${vm.alert === 'red' ? 5 : 10} MIN</div>` : ''}
+      <div class="cd" data-cd></div><div class="cdl" data-cdl></div>
+      <div class="bar"><i data-pg></i></div>`;
+  } else if(vm.mode === 'pre' || vm.mode === 'gap'){
+    body = `<div class="lbl">${vm.mode === 'pre' ? 'PALCO ABRE EM' : 'TROCA DE SET — PALCO LIVRE'}</div>
+      <div class="cd" data-cd></div><div class="cdl" data-cdl></div>`;
+  } else body = `<div class="lbl">PALCO ENCERRADO</div><div class="artist">🏁 Fim às ${hm(st.end)}</div>`;
+  const next = nx ? `<div class="next"><div class="lbl">PRÓXIMO</div><div class="artist sm">${nameHTML(nx.name)} ${fxHTML(nx.fx)}</div><div class="nx" data-nx></div></div>`
+             : vm.cur >= 0 ? `<div class="next"><div class="lbl">PRÓXIMO</div><div class="nx" data-nx></div></div>` : '';
+  return `<header class="ch" data-act="openStage" data-id="${esc(st.id)}"><div><h2>${esc(st.name)}</h2>
+    <small>${esc([st.sub, st.equipment].filter(Boolean).join(' · '))}</small></div>${dl}</header>${body}${next}`;
+}
+function buildLive(stages){
+  const el = $('#view-live'); cardEls = {};
+  if(!stages.length){ el.innerHTML = emptyHTML(); return; }
+  const last = stages.reduce((a, s) => (s.updatedAt || 0) > (a?.updatedAt || 0) ? s : a, null);
+  el.innerHTML = `<div class="cards">${stages.map(s => `<article class="card" id="card-${esc(s.id)}" style="--c:${esc(s.color)}"></article>`).join('')}</div>
+    <div class="livefoot"><button class="btn" data-act="fs">⛶ Tela cheia</button>
+    <button class="btn" data-act="wake">💡 Tela ligada: ${wakeLock ? 'SIM' : 'NÃO'}</button></div>
+    ${last && last.updatedAt ? `<div class="lastupd">Última alteração: ${hm(last.updatedAt)} por ${esc(last.updatedBy)}</div>` : ''}`;
+  stages.forEach(s => { cardEls[s.id] = $('#card-' + CSS.escape(s.id)); });
+}
+function setTxt(root, sel, v){ const e = root.querySelector(sel); if(e && e.textContent !== v) e.textContent = v; }
+function tickLive(t){
+  const stages = sortedStages();
+  if(!liveBuilt){ buildLive(stages); liveBuilt = true; }
+  for(const st of stages){
+    const card = cardEls[st.id]; if(!card) continue;
+    const vm = liveVM(st, t);
+    const cls = 'card' + (vm.alert === 'over' ? ' over' : vm.alert ? ' alert-' + vm.alert : '');
+    if(card.className !== cls) card.className = cls;
+    const key = [renderVer, vm.cur, vm.nxt, vm.mode, vm.alert, vm.dl].join('|');
+    if(card._k !== key){ card.innerHTML = cardHTML(st, vm); card._k = key; }
+    setTxt(card, '[data-cd]', vm.cd); setTxt(card, '[data-cdl]', vm.cdl); setTxt(card, '[data-ov]', vm.ov);
+    const nx = card.querySelector('[data-nx]'); if(nx && nx._h !== vm.nx){ nx.innerHTML = vm.nx; nx._h = vm.nx; }
+    const pg = card.querySelector('[data-pg]'); if(pg) pg.style.width = (vm.pg * 100).toFixed(2) + '%';
+  }
+}
+
+/* ---------- Controle ---------- */
+function rowHTML(st, s, i, status, ed, auto){
+  const open = expanded[s.id] ?? auto;
+  const pe = plannedEnd(st, i), e = setEnd(st, i), chS = s.start !== s.plannedStart, chE = e !== pe;
+  const label = { wait: 'Aguardando', live: 'No palco', done: 'Encerrado' }[status];
+  let body = '';
+  if(open){
+    body = `<div class="rb"><div class="cmp">
+      <div><small>PREVISTO</small><b>${hm(s.plannedStart)}–${hm(pe)}</b></div>
+      <div class="${chS || chE ? 'chg' : ''}"><small>ATUAL</small><b>${hm(s.start)}–${hm(e)}</b></div>
+      <div><small>REAL</small><b>${s.actualStart ? hm(s.actualStart) : '—'}–${s.actualEnd ? hm(s.actualEnd) : '—'}</b></div></div>`;
+    if(ed) body += `
+      <div class="g2"><button class="btn go" data-act="in" data-i="${i}">▶ Entrou agora</button>
+        <button class="btn stop" data-act="out" data-i="${i}">■ Saiu agora</button></div>
+      <div class="g4">${[5, 10, 15, -5].map(m => `<button class="btn" data-act="delay" data-i="${i}" data-m="${m}">${sign(m)}</button>`).join('')}</div>
+      <div class="custom"><input type="number" step="1" placeholder="± minutos" id="cd-${i}">
+        <button class="btn" data-act="delayc" data-i="${i}">Aplicar</button></div>
+      <div class="g4"><button class="btn sm" data-act="edit" data-i="${i}">✏️ Editar</button>
+        <button class="btn sm" data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button class="btn sm" data-act="down" data-i="${i}" ${i === st.sets.length - 1 ? 'disabled' : ''}>↓</button>
+        <button class="btn sm" data-act="del" data-i="${i}">🗑</button></div>`;
+    body += '</div>';
+  }
+  return `<div class="row ${status}"><div class="rh" data-act="toggle" data-id="${esc(s.id)}" data-auto="${auto ? 1 : 0}">
+    <div class="tcol"><small>PREVISTO</small><b>${hm(s.plannedStart)}</b></div>
+    <div class="tcol ${chS ? 'changed' : ''}"><small>ATUAL</small><b>${hm(s.start)}</b></div>
+    <div class="rn">${nameHTML(s.name)} ${fxHTML(s.fx)}<br><span class="st ${status}">${label}</span></div></div>${body}</div>`;
+}
+function renderCtrl(){
+  lastCtrl = Date.now(); ctrlDirty = false;
+  const el = $('#view-ctrl'), stages = sortedStages();
+  if(!stages.length){ el.innerHTML = emptyHTML(); return; }
+  if(!stages.find(s => s.id === ctrlStage)) ctrlStage = stages[0].id;
+  const st = S()[ctrlStage], t = now(), stat = computeStatus(st, t), ed = canEdit();
+  const cur = stat.indexOf('live'), nxt = stat.indexOf('wait'), dl = stageDelayMin(st, stat);
+  const u = undoStack[undoStack.length - 1];
+  let h = `<div class="chips">${stages.map(s => `<button class="chip ${s.id === ctrlStage ? 'on' : ''}" style="--c:${esc(s.color)}" data-act="stage" data-id="${esc(s.id)}">${esc(s.short)}</button>`).join('')}</div>`;
+  h += `<div class="sh" style="--c:${esc(st.color)}"><h2>${esc(st.name)}${st.sub ? ` <small class="mut" style="font-size:14px">${esc(st.sub)}</small>` : ''}</h2>
+    <div class="mut" style="font-weight:700">Equipamento: ${esc(st.equipment || '—')}</div>
+    <div class="meta"><span class="delay ${dl > 0 ? 'late' : dl < 0 ? 'early' : 'ok'}">${dl > 0 ? `Atraso +${dl} min` : dl < 0 ? `Adiantado ${-dl} min` : 'No horário'}</span>
+    ${st.updatedAt ? `<span class="mut">Última alteração ${hm(st.updatedAt)} · ${esc(st.updatedBy)}</span>` : ''}</div></div>`;
+  if(!ed) h += `<div class="banner ro"><span>👁 Modo visualização — só a produção edita.</span><button class="btn sm" data-act="login">🔑 Entrar</button></div>`;
+  else h += `<div class="toolbar"><button class="btn wide" data-act="undo" ${u ? '' : 'disabled'}>↶ Desfazer última alteração${u ? `<div class="sub3">${esc(u.desc)}</div>` : ''}</button></div>`;
+  h += `<div style="--c:${esc(st.color)}">` + st.sets.map((s, i) => rowHTML(st, s, i, stat[i], ed, i === cur || i === nxt)).join('');
+  const chF = st.end !== st.plannedEnd;
+  h += `<div class="row fin"><div class="rh"><div class="tcol"><small>PREVISTO</small><b>${hm(st.plannedEnd)}</b></div>
+    <div class="tcol ${chF ? 'changed' : ''}"><small>ATUAL</small><b>${hm(st.end)}</b></div>
+    <div class="rn">🏁 FIM ${ed ? '<button class="btn sm" data-act="editEnd">✏️ Editar</button>' : ''}</div></div></div></div>`;
+  if(ed) h += `<button class="btn wide" data-act="add" style="margin-top:6px">＋ Adicionar set no final</button>`;
+  h += `<p class="mut hint">Toque num set para abrir os controles. ↑↓ troca a ordem dos artistas mantendo os horários.
+    Atraso num set que está no palco empurra a <b>saída</b> dele; nos outros, a <b>entrada</b>.</p>`;
+  el.innerHTML = h;
+}
+
+/* ---------- Log ---------- */
+function renderLog(){
+  const list = sim ? sandboxLog : liveLog;
+  $('#view-log').innerHTML = `<h2>📜 Log de alterações</h2>
+    ${sim ? '<div class="banner sim">Simulação: mostrando só as alterações de teste deste aparelho.</div>' : ''}
+    ${list.length ? `<ul class="log">${list.map(e => `<li><b>${hm(e.t)}</b> — <span class="who">${esc(e.who)}</span> — ${esc(e.msg)}</li>`).join('')}</ul>`
+                  : '<p class="mut">Nenhuma alteração ainda.</p>'}`;
+}
+
+/* ---------- Ajustes ---------- */
+function box(title, html){ return `<div class="box"><h3>${title}</h3>${html}</div>`; }
+function renderCfg(){
+  const acct = !FB_ON ? `<p class="mut">Modo <b>local</b>: sem login, tudo fica só neste aparelho.</p>`
+    : user ? `<p>Logado como <b>${esc(user.email)}</b> — modo <b>Produção</b>.</p><div class="btns"><button class="btn" data-act="logout">Sair</button></div>`
+           : `<p class="mut">Modo <b>Visualização</b>: dá para ver tudo, mas não editar.</p><div class="btns"><button class="btn primary" data-act="login">🔑 Entrar (produção)</button></div>`;
+  let simH;
+  if(sim){
+    simH = `<div class="simnow" data-simclock></div>
+      <div class="g4"><button class="btn sm" data-act="simjump" data-m="-10">−10 min</button><button class="btn sm" data-act="simjump" data-m="10">+10 min</button>
+      <button class="btn sm" data-act="simjump" data-m="60">+1 h</button><button class="btn sm" data-act="simnext">⏭ Troca</button></div>
+      <label>Velocidade</label><select id="simspeed">${[1, 10, 60, 300].map(v => `<option value="${v}" ${sim.speed === v ? 'selected' : ''}>×${v}</option>`).join('')}</select>
+      <div class="btns"><button class="btn stop" data-act="simstop">⏹ Parar simulação</button></div>
+      <p class="mut hint">⏭ Troca = pula para 11 min antes da próxima troca de set (para ver os alertas amarelo e vermelho).</p>`;
+  } else {
+    simH = `<p class="mut hint">Testa o painel em outro horário. Durante a simulação, as alterações ficam <b>só neste aparelho</b> (não vão para o Firebase) e são descartadas ao parar.</p>
+      <div class="g2"><div><label>Dia</label><select id="simday"><option value="${PD}">${String(PD).padStart(2,'0')}/${String(PM).padStart(2,'0')}</option><option value="${PD + 1}" selected>${String(PD + 1).padStart(2,'0')}/${String(PM).padStart(2,'0')}</option></select></div>
+      <div><label>Hora</label><input type="time" id="simtime" value="00:52"></div></div>
+      <label>Velocidade</label><select id="simspeed0"><option value="1">×1 (tempo real)</option><option value="10">×10</option><option value="60">×60 (1 min = 1 h)</option><option value="300">×300</option></select>
+      <div class="btns"><button class="btn go" data-act="simstart">▶ Iniciar simulação</button></div>`;
+  }
+  $('#view-cfg').innerHTML =
+    box('👤 Conta', acct + `<label>Seu nome no log</label><input id="nm" value="${esc(load(LS.name, ''))}" placeholder="${esc(defaultName())}">`) +
+    box('📱 Tela', `<div class="btns"><button class="btn" data-act="fs">⛶ Tela cheia (entrar/sair)</button>
+      <button class="btn ${wakeWanted ? 'go' : ''}" data-act="wake">💡 Manter tela ligada: ${wakeWanted ? (wakeLock ? 'ATIVO' : 'pedido…') : 'DESLIGADO'}</button></div>
+      ${'wakeLock' in navigator ? '' : '<p class="mut hint">Este navegador não suporta manter a tela ligada. No iPhone, ajuste Ajustes › Tela › Bloqueio Automático › Nunca.</p>'}`) +
+    box('🧪 Modo teste — simular horário', simH) +
+    box('💾 Backup (JSON)', `<p class="mut hint">Exporta a programação atual (com atrasos e marcações) para guardar ou passar a outro celular.</p>
+      <div class="btns"><button class="btn" data-act="export">⬇️ Baixar JSON</button><button class="btn" data-act="copy">📋 Copiar JSON</button>
+      <button class="btn" data-act="importFile">⬆️ Importar arquivo</button><button class="btn" data-act="importPaste">📥 Colar JSON</button></div>
+      <input type="file" id="fileIn" accept="application/json,.json" hidden>`) +
+    box('♻️ Line-up original', `<p class="mut hint">Volta tudo para os horários de 19/12, apagando atrasos e marcações${FB_ON && !sim ? ' em <b>todos os celulares</b>' : ''}.</p>
+      <div class="btns"><button class="btn stop" data-act="reset">Resetar para a line-up original</button></div>`) +
+    box('ℹ️ Sobre', `<p class="mut hint">ROOF! Palco v${VERSION} · Festa: ${String(PD).padStart(2,'0')}/${String(PM).padStart(2,'0')}/${PY} (madrugada até ${String(PD + 1).padStart(2,'0')}/${String(PM).padStart(2,'0')}) · Fuso: São Paulo<br>
+      Firebase: ${FB_ON ? 'configurado' : 'não configurado (modo local)'} · Diferença do relógio do aparelho: ${(serverOffset / 1000).toFixed(1)} s</p>`);
+  const nm = $('#nm'); nm.onchange = () => { save(LS.name, nm.value.trim()); toast('Nome salvo'); };
+  const sp = $('#simspeed'); if(sp) sp.onchange = () => { sim = { base: now(), realBase: Date.now(), speed: +sp.value }; save(LS.sim, sim); renderBanners(); };
+  const fi = $('#fileIn'); fi.onchange = () => { const f = fi.files[0]; if(!f) return; f.text().then(handleImport); fi.value = ''; };
+}
+
+/* =====================================================================
+   MODAIS
+   ===================================================================== */
+let modalResolve = null;
+function openModal(html, onMount){
+  if(modalResolve){ const r = modalResolve; modalResolve = null; r(null); }
+  $('#sheet').innerHTML = html; $('#modal').hidden = false;
+  $('#sheet').querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal);
+  onMount && onMount($('#sheet'));
+  const f = $('#sheet').querySelector('input:not([type=checkbox]):not([type=hidden])'); if(f && f.dataset.autofocus) f.focus();
+}
+function closeModal(){
+  $('#modal').hidden = true; $('#sheet').innerHTML = '';
+  if(modalResolve){ const r = modalResolve; modalResolve = null; r(null); }
+}
+function ask(title, text, buttons){
+  return new Promise(res => {
+    openModal(`<h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}<div class="mbtns">${buttons.map((b, i) => `<button class="btn ${b.cls || ''}" data-i="${i}">${esc(b.label)}</button>`).join('')}</div>`,
+      sh => sh.querySelectorAll('[data-i]').forEach(btn => btn.onclick = () => { modalResolve = null; closeModal(); res(buttons[+btn.dataset.i].v); }));
+    modalResolve = res;
+  });
+}
+const alertMsg = (title, text) => ask(title, text || '', [{v:1, label:'OK', cls:'primary'}]);
+let toastT;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2800); }
+
+function authErr(c){
+  return ({'auth/invalid-credential':'E-mail ou senha incorretos.', 'auth/invalid-login-credentials':'E-mail ou senha incorretos.',
+    'auth/wrong-password':'Senha incorreta.', 'auth/user-not-found':'Usuário não cadastrado.', 'auth/invalid-email':'E-mail inválido.',
+    'auth/too-many-requests':'Muitas tentativas. Espere um pouco.', 'auth/network-request-failed':'Sem internet para fazer login.',
+    'auth/unauthorized-domain':'Domínio não autorizado: adicione-o em Authentication › Settings › Authorized domains.'})[c] || ('Erro: ' + c);
+}
+function openLogin(){
+  if(!FB_ON){ toast('Modo local: não precisa de login.'); return; }
+  if(sim){ toast('Na simulação dá para editar sem login.'); return; }
+  if(user){ go('cfg'); return; }
+  if(!fb){ toast('Firebase ainda não carregou. Verifique a internet.'); return; }
+  openModal(`<h3>🔑 Entrar — Produção</h3><form id="lf">
+    <label>E-mail</label><input type="email" name="e" autocomplete="username" required>
+    <label>Senha</label><input type="password" name="p" autocomplete="current-password" required>
+    <div class="err" id="lerr"></div>
+    <div class="mbtns"><button class="btn primary">Entrar</button><button type="button" class="btn ghost" data-close>Cancelar</button></div></form>`, sh => {
+    $('#lf', sh).onsubmit = ev => {
+      ev.preventDefault(); const fd = new FormData(ev.target); $('#lerr', sh).textContent = 'Entrando…';
+      fb.authM.signInWithEmailAndPassword(fb.auth, fd.get('e').trim(), fd.get('p'))
+        .then(() => { closeModal(); toast('🔑 Modo produção ativado'); })
+        .catch(err => { const e = $('#lerr'); if(e) e.textContent = authErr(err.code); });
+    };
+  });
+}
+const FX_QUICK = ['🌪️ 25KG', '🌪️ 33KG', '🌪️ 45KG', '🫧', '✖ limpar'];
+function fxPicker(sh){
+  sh.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => {
+    const f = sh.querySelector('[name=fx]'), q = b.dataset.fx;
+    f.value = q.startsWith('✖') ? '' : q === '🫧' ? (f.value && !f.value.includes('🫧') ? f.value + ' + 🫧' : '🫧') : q;
+  });
+}
+function openEdit(i){
+  const st = S()[ctrlStage], s = st.sets[i], e = setEnd(st, i), last = i === st.sets.length - 1;
+  openModal(`<h3>✏️ Editar set</h3><form id="ef">
+    <label>Artista(s)</label><input name="name" value="${esc(s.name)}" required>
+    <label>Efeitos</label><input name="fx" value="${esc(s.fx)}" placeholder="ex.: 🌪️ 25KG">
+    <div class="quick">${FX_QUICK.map(q => `<button type="button" class="btn sm" data-fx="${q}">${q}</button>`).join('')}</div>
+    <div class="g2"><div><label>Entrada</label><input type="time" name="start" value="${hm(s.start)}" required></div>
+    <div><label>Saída</label><input type="time" name="end" value="${hm(e)}" required></div></div>
+    <p class="hint">A saída deste set é a entrada do próximo${last ? ' (aqui: o FIM do palco)' : ''}. Horários antes de 12:00 contam como madrugada do dia ${PD + 1}.</p>
+    ${s.actualStart || s.actualEnd ? `<label class="chk"><input type="checkbox" name="clr"> Limpar marcações reais (entrou ${hm(s.actualStart)} / saiu ${hm(s.actualEnd)})</label>` : ''}
+    <div class="mbtns"><button class="btn primary">Salvar</button><button type="button" class="btn ghost" data-close>Cancelar</button></div></form>`, sh => {
+    fxPicker(sh);
+    $('#ef', sh).onsubmit = ev => {
+      ev.preventDefault(); const fd = new FormData(ev.target);
+      const name = fd.get('name').trim(), fx = fd.get('fx').trim(), ns = partyTs(fd.get('start')), ne = partyTs(fd.get('end')), clr = !!fd.get('clr');
+      const ok = mutate(ctrlStage, c => {
+        const st = c[ctrlStage], s = st.sets[i], ch = [];
+        if(name && name !== s.name){ ch.push(`nome "${s.name}" → "${name}"`); s.name = name; }
+        if(fx !== s.fx){ ch.push(`efeitos → ${fx || 'nenhum'}`); s.fx = fx; }
+        if(ns !== s.start){ ch.push(`entrada ${hm(s.start)} → ${hm(ns)}`); s.start = ns; }
+        if(ne !== setEnd(st, i)){ ch.push(`saída ${hm(setEnd(st, i))} → ${hm(ne)}`); if(i + 1 < st.sets.length) st.sets[i + 1].start = ne; else st.end = ne; }
+        if(clr){ ch.push('limpou marcações reais'); s.actualStart = null; s.actualEnd = null; }
+        if(!ch.length) return false;
+        return `${st.short}: editou ${s.name} — ${ch.join(', ')}`;
+      });
+      if(ok !== false) closeModal();
+    };
+  });
+}
+function openEditEnd(){
+  const st = S()[ctrlStage];
+  openModal(`<h3>🏁 FIM do palco ${esc(st.short)}</h3><form id="ff"><label>Horário do FIM</label><input type="time" name="end" value="${hm(st.end)}" required>
+    <div class="mbtns"><button class="btn primary">Salvar</button><button type="button" class="btn ghost" data-close>Cancelar</button></div></form>`, sh => {
+    $('#ff', sh).onsubmit = ev => { ev.preventDefault(); const ne = partyTs(new FormData(ev.target).get('end'));
+      const ok = mutate(ctrlStage, c => { const st = c[ctrlStage]; if(ne === st.end) return false; const o = st.end; st.end = ne; return `${st.short}: FIM ${hm(o)} → ${hm(ne)}`; });
+      if(ok !== false) closeModal(); };
+  });
+}
+function openAdd(){
+  const st = S()[ctrlStage];
+  openModal(`<h3>＋ Novo set em ${esc(st.short)}</h3><form id="af">
+    <label>Artista(s)</label><input name="name" required placeholder="ex.: FULANO (G) VS CICLANO (G)">
+    <label>Efeitos</label><input name="fx" placeholder="ex.: 🌪️ 25KG"><div class="quick">${FX_QUICK.map(q => `<button type="button" class="btn sm" data-fx="${q}">${q}</button>`).join('')}</div>
+    <div class="g2"><div><label>Entrada</label><input type="time" name="start" value="${hm(st.end)}" required></div>
+    <div><label>Saída (novo FIM)</label><input type="time" name="end" value="${hm(st.end + 60 * MIN)}" required></div></div>
+    <p class="hint">O set entra no final. Use ↑ para mudá-lo de posição.</p>
+    <div class="mbtns"><button class="btn primary">Adicionar</button><button type="button" class="btn ghost" data-close>Cancelar</button></div></form>`, sh => {
+    fxPicker(sh);
+    $('#af', sh).onsubmit = ev => {
+      ev.preventDefault(); const fd = new FormData(ev.target);
+      const name = fd.get('name').trim(), fx = fd.get('fx').trim(), ns = partyTs(fd.get('start')), ne = partyTs(fd.get('end'));
+      const ok = mutate(ctrlStage, c => { const st = c[ctrlStage];
+        st.sets.push({ id: st.id + '-' + rid(), name, fx, plannedStart: ns, start: ns, actualStart: null, actualEnd: null }); st.end = ne;
+        return `${st.short}: adicionou ${name} (${hm(ns)}–${hm(ne)})`; });
+      if(ok !== false) closeModal();
+    };
+  });
+}
+
+/* ---------- Backup ---------- */
+function exportData(){ return JSON.stringify({ app: 'roof-palco', version: 1, exportedAt: new Date(realNow()).toISOString(), stages: S() }, null, 2); }
+function handleImport(text){
+  let d; try{ d = JSON.parse(text); }catch(e){ alertMsg('JSON inválido', 'Não consegui ler o arquivo.'); return; }
+  const stages = d && (d.stages || d);
+  const vals = stages && typeof stages === 'object' ? Object.values(stages) : [];
+  if(!vals.length || !vals.every(s => s && s.id && s.sets)){ alertMsg('Arquivo não reconhecido', 'Não parece um backup do ROOF! Palco.'); return; }
+  const map = {}; vals.forEach(s => { map[s.id] = normStage(s); });
+  ask('Importar programação?', FB_ON && !sim ? 'Isso substitui a programação em TODOS os celulares conectados.' : 'Isso substitui a programação atual.',
+    [{v:1, label:'Importar', cls:'primary'}, {v:0, label:'Cancelar', cls:'ghost'}]).then(ok => { if(ok){ replaceAll(map, 'Importou programação (JSON)'); toast('✅ Importado'); } });
+}
+
+/* ---------- Tela ---------- */
+async function reqWake(){
+  if(!('wakeLock' in navigator)) return;
+  try{ wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; refreshScreenBtns(); });
+  }catch(e){ wakeLock = null; }
+  refreshScreenBtns();
+}
+function refreshScreenBtns(){ if(view === 'live'){ liveBuilt = false; tickLive(now()); } if(view === 'cfg' && !editingIn('#view-cfg')) renderCfg(); }
+async function toggleWake(){
+  if(!('wakeLock' in navigator)){ toast('Não suportado aqui. No iPhone: Ajustes › Tela › Bloqueio Automático › Nunca.'); return; }
+  wakeWanted = !wakeWanted; save(LS.wake, wakeWanted);
+  if(wakeWanted){ await reqWake(); toast(wakeLock ? '💡 Tela vai ficar ligada' : 'Não consegui manter a tela ligada'); }
+  else { try{ await wakeLock?.release(); }catch(e){} wakeLock = null; refreshScreenBtns(); }
+}
+function toggleFS(){
+  const d = document;
+  if(d.fullscreenElement || d.webkitFullscreenElement){ (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+  const e = d.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen;
+  if(!f){ toast('Sem tela cheia aqui. No iPhone: Compartilhar › Adicionar à Tela de Início.'); return; }
+  const p = f.call(e); if(p && p.catch) p.catch(() => toast('Tela cheia bloqueada pelo navegador.'));
+}
+document.addEventListener('visibilitychange', () => { if(wakeWanted && document.visibilityState === 'visible' && !wakeLock) reqWake(); });
+
+/* ---------- Simulação ---------- */
+function simStart(){
+  const day = +$('#simday').value, [h, m] = $('#simtime').value.split(':').map(Number), speed = +$('#simspeed0').value;
+  sim = { base: Date.UTC(PY, PM - 1, day, h + 3, m), realBase: Date.now(), speed };
+  sandbox = clone(live.stages && Object.keys(live.stages).length ? live.stages : buildLineup());
+  sandboxLog = []; undoStack = [];
+  save(LS.sim, sim); save(LS.sandbox, sandbox); save(LS.sandboxLog, sandboxLog);
+  toast('🧪 Simulação iniciada'); renderAll(); go('live');
+}
+function simStop(){
+  sim = null; sandbox = null; sandboxLog = []; undoStack = [];
+  save(LS.sim, null); save(LS.sandbox, null); save(LS.sandboxLog, null);
+  toast('Simulação encerrada'); renderAll(); if(view === 'cfg') renderCfg();
+}
+function simJump(ms){ sim = { base: now() + ms, realBase: Date.now(), speed: sim.speed }; save(LS.sim, sim); renderAll(); }
+function simNext(){
+  const t = now(); let best = Infinity;
+  sortedStages().forEach(st => { st.sets.forEach((s, i) => { if(i > 0) best = s.start - 11 * MIN > t + 1000 ? Math.min(best, s.start) : best; }); if(st.end - 11 * MIN > t + 1000) best = Math.min(best, st.end); });
+  if(best === Infinity){ toast('Não há mais trocas à frente'); return; }
+  sim = { base: best - 11 * MIN, realBase: Date.now(), speed: sim.speed }; save(LS.sim, sim); renderAll(); go('live');
+}
+
+/* =====================================================================
+   NAVEGAÇÃO E EVENTOS
+   ===================================================================== */
+function go(v){
+  view = v; document.body.dataset.view = v;
+  ['live', 'ctrl', 'log', 'cfg'].forEach(x => { $('#view-' + x).hidden = x !== v; });
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  if(v === 'live'){ liveBuilt = false; tickLive(now()); }
+  if(v === 'ctrl') renderCtrl();
+  if(v === 'log') renderLog();
+  if(v === 'cfg') renderCfg();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => go(b.dataset.view));
+$('#modal').addEventListener('click', e => { if(e.target.id === 'modal') closeModal(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('#modal').hidden) closeModal(); });
+document.addEventListener('focusout', () => { setTimeout(() => { if(ctrlDirty && view === 'ctrl' && !editingIn('#view-ctrl')) renderCtrl(); }, 350); });
+window.addEventListener('online', () => { updateSync(); if(fbLoadFailed) location.reload(); });
+window.addEventListener('offline', updateSync);
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if(!b || b.closest('#sheet')) return;
+  const i = b.dataset.i != null ? +b.dataset.i : null;
+  switch(b.dataset.act){
+    case 'mode': if(FB_ON && !user) openLogin(); else go('cfg'); break;
+    case 'login': openLogin(); break;
+    case 'logout': if(fb) await fb.authM.signOut(fb.auth); toast('Saiu do modo produção'); break;
+    case 'reload': location.reload(); break;
+    case 'openStage': ctrlStage = b.dataset.id; go('ctrl'); break;
+    case 'stage': ctrlStage = b.dataset.id; renderCtrl(); break;
+    case 'toggle': { const id = b.dataset.id; expanded[id] = !(expanded[id] ?? b.dataset.auto === '1'); renderCtrl(); break; }
+    case 'in': markIn(i); break;
+    case 'out': markOut(i); break;
+    case 'delay': applyDelay(i, +b.dataset.m); break;
+    case 'delayc': { const inp = $('#cd-' + i); applyDelay(i, inp ? inp.value : 0); break; }
+    case 'edit': if(canEdit()) openEdit(i); else openLogin(); break;
+    case 'editEnd': if(canEdit()) openEditEnd(); else openLogin(); break;
+    case 'add': if(canEdit()) openAdd(); else openLogin(); break;
+    case 'up': moveSet(i, i - 1); break;
+    case 'down': moveSet(i, i + 1); break;
+    case 'del': removeSet(i); break;
+    case 'undo': undo(); break;
+    case 'loadLineup': if(!canEdit()){ openLogin(); break; } replaceAll(buildLineup(), 'Carregou line-up de 19/12'); toast('✅ Line-up carregada'); break;
+    case 'reset': {
+      const ok = await ask('Resetar para a line-up original?', FB_ON && !sim ? 'Apaga atrasos e marcações em TODOS os celulares. Dá para desfazer neste aparelho.' : 'Apaga atrasos e marcações.',
+        [{v:1, label:'Resetar', cls:'stop'}, {v:0, label:'Cancelar', cls:'ghost'}]);
+      if(ok) replaceAll(buildLineup(), 'Resetou para a line-up original'); break; }
+    case 'export': { const blob = new Blob([exportData()], {type: 'application/json'}); const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = `roof-palco-${hm(realNow()).replace(':', 'h')}.json`; document.body.appendChild(a); a.click(); a.remove(); break; }
+    case 'copy': try{ await navigator.clipboard.writeText(exportData()); toast('📋 JSON copiado'); }catch(err){ toast('Não consegui copiar'); } break;
+    case 'importFile': $('#fileIn').click(); break;
+    case 'importPaste': openModal(`<h3>📥 Colar JSON</h3><textarea id="pj" placeholder="Cole aqui o JSON exportado"></textarea>
+      <div class="mbtns"><button class="btn primary" id="pjok">Importar</button><button class="btn ghost" data-close>Cancelar</button></div>`,
+      sh => { $('#pjok', sh).onclick = () => { const v = $('#pj', sh).value; closeModal(); handleImport(v); }; }); break;
+    case 'fs': toggleFS(); break;
+    case 'wake': toggleWake(); break;
+    case 'simstart': simStart(); break;
+    case 'simstop': simStop(); break;
+    case 'simjump': simJump(+b.dataset.m * MIN); break;
+    case 'simnext': simNext(); break;
+  }
+});
+
+/* ---------- Relógio / loop ---------- */
+function tick(){
+  const t = now();
+  $('#clock').textContent = fHMS.format(t);
+  $('#date').textContent = fDay.format(t).replace('.', '');
+  if(view === 'live') tickLive(t);
+  if(view === 'cfg' && sim){ const sc = $('[data-simclock]'); if(sc) sc.textContent = fHMS.format(t); }
+  if(view === 'ctrl' && Date.now() - lastCtrl > 15000 && !editingIn('#view-ctrl') && $('#modal').hidden) renderCtrl();
+}
+
+/* ---------- Início ---------- */
+if(sim && !sandbox){ sim = null; save(LS.sim, null); }
+if(!FB_ON && !live.stages){ live.stages = buildLineup(); save(LS.state, live.stages); }
+if(live.stages) Object.keys(live.stages).forEach(id => { live.stages[id] = normStage(live.stages[id]); });
+renderAll();
+go('live');
+setInterval(tick, 250); tick();
+if(wakeWanted) reqWake();
+if(FB_ON) initFirebase().catch(err => { console.error(err); fbLoadFailed = true; live.loaded = true; renderAll(); });
+</script>
+</body>
+</html>
